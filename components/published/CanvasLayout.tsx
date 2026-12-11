@@ -36,7 +36,7 @@ const TOOL_COLORS: Record<string, string> = {
   Blender: '#E87D0D', 'Cinema 4D': '#0168B3',
 }
 const HERO_DISCIPLINE: Record<string, string> = {
-  ux: 'Product and Graphic Designer',
+  ux: 'Product, Graphic and GenAI Designer',
   graphic: 'Visual Designer',
   brand: 'Brand Designer',
   motion: 'Motion Designer',
