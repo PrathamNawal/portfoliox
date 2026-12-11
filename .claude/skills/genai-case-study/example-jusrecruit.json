@@ -1,0 +1,33 @@
+{
+  "slug": "muskanmaheshwari",
+  "title": "JusRecruit — Selling an Agentic ATS in 10 Seconds",
+  "summary": "JusRecruit — a 10-second AI promo for an Agentic ATS, made with Gemini Nano Banana and Google Flow.",
+  "role": "Graphic Designer",
+  "team": "Solo",
+  "timeline": "",
+  "cover": "https://portfoliox-mu-nine.vercel.app/genai/muskanmaheshwari/jusrecruit-agentic-ats-cover.jpg",
+  "tools": [
+    "Gemini Nano Banana",
+    "Google Flow"
+  ],
+  "authorship": "directed",
+  "media": [
+    {
+      "url": "https://portfoliox-mu-nine.vercel.app/genai/muskanmaheshwari/jusrecruit-agentic-ats.mp4",
+      "prompt": "<the exact prompt the user sent: stored privately, never shown>",
+      "caption": "10-second launch promo with voiceover. Frames made in Gemini Nano Banana, video made in Google Flow."
+    }
+  ],
+  "brief": {
+    "title": "Explain an AI hiring tool in ten seconds",
+    "text": "JusRecruit is an Agentic ATS, an AI hiring tool. Its AI screens job applicants and runs the first interview, so recruiters only meet the best candidates. The video had to explain this in ten seconds, use JusRecruit's green brand colours and end with one clear ask: Book a Demo."
+  },
+  "approach": {
+    "title": "Problem, product, result",
+    "text": "I told the story in three simple steps instead of showing every feature. I made the key frames for each step in Gemini Nano Banana, then brought them into Google Flow to turn them into video.\n\n- **Problem:** a recruiter is stuck with too many job applications. Every hiring manager knows this feeling.\n- **Product:** we move into the JusRecruit dashboard. The AI sorts candidates, runs a first interview and gives each person a score.\n- **Result:** the same recruiter is now calm, with a clean list of good candidates. The video ends on the logo and one call to action.\n\nStarting and ending with the same person shows how JusRecruit changes her day. I kept the screens, the ending and the room in JusRecruit's green colours, so the dashboard looks like the real product. The text on screen tells the full story, even with the sound off."
+  },
+  "takeaway": {
+    "title": "Show the problem first",
+    "text": "When people see the recruiter's problem first, the AI feels like help, not a list of features. Ten seconds is too short to explain features. Show the problem, then show the fix."
+  }
+}
