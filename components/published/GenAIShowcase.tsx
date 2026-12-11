@@ -51,7 +51,7 @@ function MediaItem({ item, lead }: { item: GenAIMedia; lead: boolean }) {
       {(item.caption || item.prompt || (item.fileUrl && kind === 'flow')) && (
         <figcaption>
           {item.caption && <p className="px-genai-cap">{item.caption}</p>}
-          {item.fileUrl && kind === 'flow' && <a className="px-genai-src" href={item.url} target="_blank" rel="noreferrer">Open on Google Flow ↗</a>}
+          {item.fileUrl && kind === 'flow' && <a className="px-genai-src" href={item.url} target="_blank" rel="noreferrer">Watch in full quality on Google Flow ↗</a>}
           {item.prompt && (
             <details className="px-genai-prompt">
               <summary>Prompt</summary>

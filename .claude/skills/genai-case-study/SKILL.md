@@ -54,7 +54,11 @@ Every rule below comes from feedback on that first case study. Follow them the f
    Rerun with a different `cover-seconds` if needed.
 
 3. **Write the spec**: copy `example-jusrecruit.json` to your scratchpad and fill it in. The media URLs are
-   `https://portfoliox-mu-nine.vercel.app/genai/<slug>/<name>.mp4` and `…/<name>-cover.jpg`. Put the user's exact prompt
+   `https://portfoliox-mu-nine.vercel.app/genai/<slug>/<name>.mp4` and `…/<name>-cover.jpg`.
+   **When the user also gave a Flow link**, set `media[0].url` to the Flow link and put the MP4 in `media[0].fileUrl`:
+   the page then plays the MP4 inline and shows "Watch in full quality on Google Flow ↗" under it. Flow downloads
+   are often 720p or lower, so ask the user to download the highest-resolution export Flow offers (1080p or upscaled).
+   We never re-encode, so the page is only as sharp as the file we're given. Put the user's exact prompt
    in `media[0].prompt`. It is stored privately for the editor and the AI writer, and never published.
 
 4. **Check and build**:
