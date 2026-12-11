@@ -15,8 +15,32 @@ export type SectionLabel =
 // ── New section-based case study structure ───────────────────────────────────
 export type CaseSectionType =
   | 'overview' | 'challenge' | 'research' | 'process' | 'solution' | 'impact' | 'whatsnext' | 'custom'
+  // GenAI card sections (lib/genai.ts): short, together capped at 300 words
+  | 'brief' | 'approach' | 'takeaway'
 
-export type CaseDiscipline = 'ux' | 'brand' | 'motion' | 'illustration' | 'custom'
+export type CaseDiscipline = 'ux' | 'brand' | 'motion' | 'illustration' | 'genai' | 'custom'
+
+// ── GenAI card (stored in case_studies.metadata.genai; see lib/genai.ts) ──────
+export type GenAIAuthorship = 'directed' | 'composite' | 'assisted'
+export type PromptVisibility = 'full' | 'excerpt' | 'private'
+
+export interface GenAIMedia {
+  id: string
+  /** The shared link: mostly a Google Flow share link, or YouTube / Vimeo / a direct file. */
+  url: string
+  /** Optional uploaded export of the same clip, played on the page when the link itself cannot be embedded. */
+  fileUrl?: string
+  /** The prompt behind this clip: input for the write-up, shown per promptVisibility. */
+  prompt?: string
+  caption?: string
+}
+
+export interface GenAIData {
+  media: GenAIMedia[]
+  tools: string[]
+  authorship: GenAIAuthorship
+  promptVisibility: PromptVisibility
+}
 
 export interface CaseSection {
   id: string
@@ -125,6 +149,7 @@ export interface CaseStudyMetadata {
   role?: string
   duration?: string
   platform?: string
+  genai?: GenAIData
 }
 
 export interface AIGenerated {

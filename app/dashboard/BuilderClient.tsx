@@ -33,7 +33,7 @@ const CASE_GRADS = [
 const DISCIPLINE_LABELS: Record<string, string> = {
   ux: 'UX / Product', graphic: 'Graphic / Visual',
   brand: 'Brand & Identity', motion: 'Motion Design',
-  illustration: 'Illustration', custom: 'Custom',
+  illustration: 'Illustration', genai: 'GenAI Work', custom: 'Custom',
 }
 
 const DISCIPLINE_COLORS: Record<string, { bg: string; color: string }> = {
@@ -42,6 +42,7 @@ const DISCIPLINE_COLORS: Record<string, { bg: string; color: string }> = {
   motion:       { bg: 'rgba(252,128,25,0.12)', color: '#FC8019' },
   illustration: { bg: 'rgba(99,102,241,0.12)', color: '#6366F1' },
   graphic:      { bg: 'rgba(20,184,166,0.12)', color: '#14B8A6' },
+  genai:        { bg: 'rgba(66,133,244,0.12)', color: '#4285F4' },
   custom:       { bg: 'rgba(154,151,142,0.12)', color: '#9A978E' },
 }
 
@@ -315,6 +316,7 @@ const DISCIPLINE_TINTS: Record<string, string> = {
   motion:       'rgba(252,128,25,0.06)',
   illustration: 'rgba(99,102,241,0.06)',
   graphic:      'rgba(20,184,166,0.06)',
+  genai:        'rgba(66,133,244,0.06)',
   custom:       'rgba(154,151,142,0.06)',
 }
 
@@ -481,6 +483,7 @@ const CASE_DISCIPLINES = [
   { id: 'brand',        label: 'Brand & Identity',       desc: 'Brief-driven, concept exploration, visual outcomes', emoji: '◈' },
   { id: 'motion',       label: 'Motion Design',          desc: 'Concept, storyboard, production, final output', emoji: '◎' },
   { id: 'illustration', label: 'Illustration',           desc: 'Brief, sketches, refinement, final application', emoji: '◇' },
+  { id: 'genai',        label: 'GenAI Work',             desc: 'Google Flow links or clips, the prompts, a 300-word story', emoji: '✦' },
   { id: 'custom',       label: 'Start from scratch',     desc: 'Blank canvas — add any sections you need', emoji: '○' },
 ]
 

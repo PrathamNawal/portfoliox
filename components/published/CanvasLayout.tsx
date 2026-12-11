@@ -13,6 +13,8 @@ import { PrototypeLoop } from './PrototypeLoop'
 import { RecommendationStage } from './RecommendationStage'
 import { linkedinUrl } from '@/lib/utils'
 import { cardLoop } from '@/lib/case-screens'
+import { genaiOf } from '@/lib/genai'
+import { ToolChip } from './ToolChip'
 import { parseMonthYear, sortExperience, durationMonths, formatDuration, formatRange, highlightMetrics, splitBullets } from '@/lib/experience'
 import type { MotionLevel } from '@/lib/motion'
 
@@ -57,6 +59,7 @@ const CASE_DISCIPLINE_LABELS: Record<string, string> = {
   motion: 'Motion',
   illustration: 'Illustration',
   graphic: 'Graphic / Visual',
+  genai: 'GenAI',
   custom: 'Custom',
 }
 
@@ -288,6 +291,7 @@ function CanvasCaseCard({ cs, index, slug, loops, wide = false, flip = false }: 
   const grad = GRAD[index % GRAD.length]
   const disciplineLabel = cs.discipline ? CASE_DISCIPLINE_LABELS[cs.discipline] : null
   const summary = (cs.overview_data as { summary?: string } | null)?.summary
+  const tools = cs.discipline === 'genai' && !cs.nda_enabled ? genaiOf(cs)?.tools ?? [] : []
 
   return (
     <CaseCardLink href={`/${slug}/case/${cs.id}`} className={`pxp-card${wide ? ' pxp-card--wide' : ''}${flip ? ' pxp-card--flip' : ''}`} index={index % 4} caseId={cs.id} morph={!cs.nda_enabled}>
@@ -316,6 +320,12 @@ function CanvasCaseCard({ cs, index, slug, loops, wide = false, flip = false }: 
         {disciplineLabel && cs.cover_image_url && !cs.nda_enabled && <span className="pxp-tag">{disciplineLabel}</span>}
         <h3 className={`pxp-card__title${summary && !cs.nda_enabled ? '' : ' pxp-card__title--flush'}`}>{cs.title}</h3>
         {summary && !cs.nda_enabled && <p className="pxp-card__summary">{summary}</p>}
+        {tools.length > 0 && (
+          <ul className="pxp-card__tools" aria-label="Tools used">
+            {tools.slice(0, 4).map(t => <li key={t}><ToolChip name={t} size="sm" /></li>)}
+            {tools.length > 4 && <li className="pxp-card__tools-more">+{tools.length - 4}</li>}
+          </ul>
+        )}
         {cs.nda_enabled && <p className="pxp-card__note">Password required to view</p>}
         {!cs.nda_enabled && (
           <div className="pxp-card__cta"><span>View project</span><span aria-hidden="true">→</span></div>

@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { Metadata } from 'next'
 import { CaseStudyPageClient } from './CaseStudyPageClient'
 import { scrubSampleContent } from '@/lib/sample-content'
+import { publishMetadata } from '@/lib/genai'
 
 // Never cache case study pages — data changes in real time (edits, publish toggles, NDA state)
 export const revalidate = 0
@@ -67,8 +68,8 @@ export default async function CaseStudyPage({ params }: Props) {
 
   // Strip content from locked case studies — nothing in HTML source
   const safeCs = (cs.nda_enabled && !ndaUnlocked)
-    ? { ...cs, blocks: [], ai_generated: {}, cover_image_url: null, problem: null, what_i_did: null, outcome_notes: null }
-    : cs
+    ? { ...cs, blocks: [], ai_generated: {}, metadata: {}, cover_image_url: null, problem: null, what_i_did: null, outcome_notes: null }
+    : publishMetadata(cs)
 
   return (
     <CaseStudyPageClient
