@@ -1421,8 +1421,8 @@
 .px-genai-grid .px-genai-video, .px-genai-grid .px-genai-img { max-height: 420px; border-radius: 12px; }
 .px-genai-item figcaption { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
 .px-genai-cap { margin: 0; font-size: 14px; line-height: 1.55; color: var(--px-text-2); }
-.px-genai-src { font-size: 12px; font-weight: 600; color: var(--px-text-3); text-decoration: none; }
-.px-genai-src:hover, .px-genai-src:focus-visible { color: var(--px-accent); }
+.px-genai-src { font-size: 13px; font-weight: 600; color: var(--px-accent); text-decoration: underline; text-underline-offset: 3px; }
+.px-genai-src:hover, .px-genai-src:focus-visible { color: var(--px-text); }
 .px-genai-prompt { width: 100%; }
 .px-genai-prompt summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--px-text-3); list-style: none; }
 .px-genai-prompt summary::-webkit-details-marker { display: none; }
