@@ -65,9 +65,10 @@ export default async function CaseStudyPage({ params }: Props) {
     // NOT unlocked: pass cs without content — NDAGate will show password prompt
   }
 
-  // Strip content from locked case studies — nothing in HTML source
+  // Strip content from locked case studies — nothing in the HTML or RSC payload.
+  // The locked view (NDAGate) only needs id and title.
   const safeCs = (cs.nda_enabled && !ndaUnlocked)
-    ? { ...cs, blocks: [], ai_generated: {}, cover_image_url: null, problem: null, what_i_did: null, outcome_notes: null }
+    ? { ...cs, blocks: [], sections: [], overview_data: null, ai_generated: {}, metadata: {}, cover_image_url: null, problem: null, what_i_did: null, outcome_notes: null }
     : cs
 
   return (
