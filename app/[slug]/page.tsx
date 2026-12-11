@@ -132,7 +132,11 @@ export default async function PublishedPortfolio({ params }: Props) {
     expStory,
     expYears,
     profile: { ...profile, theme: resolveTheme((themeRes.data as { theme?: string } | null)?.theme) },
-    caseStudies: (caseStudies || []).map(cs => ({ ...scrubSampleContent(cs as never as Parameters<typeof scrubSampleContent>[0]), id: cs.id, cover_fit: resolveCoverFit(fitById.get(cs.id)) })),
+    // NDA cards show only the title, cover and lock: their narrative and overview never leave the server.
+    caseStudies: (caseStudies || []).map(cs => {
+      const safe = cs.nda_enabled ? { ...cs, sections: [], overview_data: null, blocks: [] } : cs
+      return { ...scrubSampleContent(safe as never as Parameters<typeof scrubSampleContent>[0]), id: cs.id, cover_fit: resolveCoverFit(fitById.get(cs.id)) }
+    }),
     testimonials: testimonials || [],
     experience: sortExperience(experience),
     tools: tools || [],
