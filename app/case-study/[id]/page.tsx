@@ -14,7 +14,9 @@ import { CompareBlock } from '@/components/editor/CompareBlock'
 import { TextBlock } from '@/components/editor/TextBlock'
 import { SECTION_DEFS, SECTION_TITLE_EXAMPLES, makeSection } from '@/lib/case-study-templates'
 import { DISCIPLINE_SAMPLES } from '@/lib/case-study-samples'
-import type { Block, BlockType, CaseStudy, CaseSection, OverviewData, CaseSectionType } from '@/types'
+import { GenAIPanel } from '@/components/editor/GenAIPanel'
+import { GENAI_SECTIONS, GENAI_WORD_CAP, emptyGenAI, genaiOf, genaiWords, promptContext, wordCount } from '@/lib/genai'
+import type { Block, BlockType, CaseStudy, CaseSection, OverviewData, CaseSectionType, CaseStudyMetadata, GenAIData } from '@/types'
 
 // ── Palettes ──────────────────────────────────────────────────────────────────
 const DARK  = { bg: '#0D0D0B', surface: '#161513', surface2: '#1E1D1A', border: '#2B2926', text: '#F0EEE9', text2: '#8A8780', text3: '#56534D', inputBg: '#1E1D1A' }
@@ -35,7 +37,11 @@ async function uploadFile(file: File): Promise<string> {
   return publicUrl
 }
 
+// GenAI sections are short by design (a takeaway is one or two sentences), so they count as done sooner.
+const GENAI_WORD_RANGE: Partial<Record<CaseSectionType, [number, number]>> = { brief: [40, 60], approach: [80, 120], takeaway: [10, 40] }
+
 function isSectionDone(s: CaseSection) {
+  if (GENAI_SECTIONS.includes(s.type)) return wordCount(s.narrative) >= 8 || s.blocks.length > 0
   return s.type === 'overview' || s.narrative.trim().length > 80 || s.blocks.length > 0
 }
 
@@ -46,9 +52,16 @@ function getSectionWarnings(s: CaseSection): string[] {
   const def = SECTION_DEFS[s.type]
   // Title still at default
   if (s.title === def.title) warnings.push('Rename this section — generic titles lose readers')
+  const words = wordCount(s.narrative)
+  const range = GENAI_WORD_RANGE[s.type]
+  if (range) {
+    // GenAI card: each section has a target size inside the shared 300-word budget
+    if (words > 0 && words < range[0]) warnings.push(`${words} words — aim for ${range[0]}–${range[1]}`)
+    if (words > range[1]) warnings.push(`${words} words — trim to ${range[1]} or fewer`)
+    return warnings
+  }
   // Thin narrative
-  const wordCount = s.narrative.trim().split(/\s+/).filter(Boolean).length
-  if (wordCount > 0 && wordCount < 60) warnings.push(`${wordCount} words — aim for 100+ to tell the story`)
+  if (words > 0 && words < 60) warnings.push(`${words} words — aim for 100+ to tell the story`)
   // No visuals in solution/process
   if ((s.type === 'solution' || s.type === 'process') && s.blocks.length === 0 && s.narrative.trim().length > 0) {
     warnings.push('Add screens or a Figma embed — show the work')
@@ -179,10 +192,12 @@ function VisualBlock({ block, onChange, onDelete, dragHandleProps, innerRef, dra
 }
 
 // ── Overview canvas ───────────────────────────────────────────────────────────
-function OverviewCanvas({ data, onChange, palette, coverUrl, onCoverUrl, coverFit, onCoverFit }: {
+function OverviewCanvas({ data, onChange, palette, coverUrl, onCoverUrl, coverFit, onCoverFit, showMetrics = true }: {
   data: OverviewData; onChange: (d: OverviewData) => void; palette: P
   coverUrl: string | undefined; onCoverUrl: (url: string | undefined) => void
   coverFit: CoverFit; onCoverFit: (fit: CoverFit) => void
+  /** GenAI cards tell their story in 300 words and media, not outcome metrics. */
+  showMetrics?: boolean
 }) {
   const set = <K extends keyof OverviewData>(k: K, v: OverviewData[K]) => onChange({ ...data, [k]: v })
   return (
@@ -216,7 +231,7 @@ function OverviewCanvas({ data, onChange, palette, coverUrl, onCoverUrl, coverFi
       </div>
 
       {/* Metrics */}
-      <div>
+      {showMetrics && <div>
         <label style={{ fontSize: 10, fontWeight: 700, color: palette.text3, letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: 10 }}>Key Outcomes <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional — leave blank if not applicable)</span></label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
           {data.metrics.map((m, i) => (
@@ -228,7 +243,7 @@ function OverviewCanvas({ data, onChange, palette, coverUrl, onCoverUrl, coverFi
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }
@@ -318,7 +333,7 @@ function SectionCanvas({ section, onUpdate, palette, generating, onGenerate, can
             <div style={{ marginTop: 10, padding: '16px 18px', background: `${def.color}08`, borderRadius: 10, border: `1px solid ${def.color}20`, position: 'relative' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
                 <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: def.color }}>
-                  Example — {discipline === 'ux' ? 'Zomato checkout' : discipline === 'brand' ? 'Mamaearth rebrand' : discipline === 'motion' ? 'Swiggy loading' : 'Zepto campaign'}
+                  Example — {discipline === 'ux' ? 'Zomato checkout' : discipline === 'brand' ? 'Mamaearth rebrand' : discipline === 'motion' ? 'Swiggy loading' : discipline === 'genai' ? 'Monsoon tea loop' : 'Zepto campaign'}
                 </span>
                 <span style={{ fontSize: 10, color: palette.text3 }}>· Read only — for reference</span>
               </div>
@@ -354,7 +369,7 @@ function SectionCanvas({ section, onUpdate, palette, generating, onGenerate, can
           {generating ? <Spinner size={12} /> : <Icon name="sparkle" size={13} />}
           {generating ? 'Writing…' : 'Write with AI'}
         </button>
-        {!canGenerate && <span style={{ marginLeft: 10, fontSize: 12, color: palette.text3 }}>Fill in AI Context (right panel) first</span>}
+        {!canGenerate && <span style={{ marginLeft: 10, fontSize: 12, color: palette.text3 }}>{GENAI_SECTIONS.includes(section.type) ? 'Add your goal (right panel) and a prompt or notes first' : 'Fill in AI Context (right panel) first'}</span>}
       </div>
 
       {/* Visual blocks */}
@@ -394,12 +409,17 @@ function SectionCanvas({ section, onUpdate, palette, generating, onGenerate, can
 }
 
 // ── Story Check panel ─────────────────────────────────────────────────────────
-function StoryCheckPanel({ sections, activeIdx, onJump, problem, setProblem, whatIDid, setWhatIDid, creditsLeft, palette }: {
+function StoryCheckPanel({ sections, activeIdx, onJump, problem, setProblem, whatIDid, setWhatIDid, takeaway, setTakeaway, genai, creditsLeft, palette }: {
   sections: CaseSection[]; activeIdx: number; onJump: (i: number) => void
   problem: string; setProblem: (v: string) => void
   whatIDid: string; setWhatIDid: (v: string) => void
+  takeaway: string; setTakeaway: (v: string) => void
+  /** GenAI card: present when the case study is GenAI work. */
+  genai: GenAIData | null
   creditsLeft: number | null; palette: P
 }) {
+  const words = genai ? genaiWords(sections) : 0
+  const promptCount = genai ? genai.media.filter(m => m.prompt?.trim()).length : 0
   const done = sections.filter(isSectionDone).length
   const pct = sections.length > 0 ? Math.round((done / sections.length) * 100) : 0
   const barColor = pct === 100 ? '#1A8A4A' : pct >= 60 ? '#B86E0A' : '#E53416'
@@ -452,15 +472,35 @@ function StoryCheckPanel({ sections, activeIdx, onJump, problem, setProblem, wha
 
         <div style={{ height: 1, background: palette.border, marginBottom: 14 }} />
 
+        {/* GenAI word budget: Brief + Approach + Takeaway share 300 words */}
+        {genai && (
+          <div style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+              <span style={{ fontSize: 10, fontWeight: 700, color: palette.text3, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Write-up</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: words > GENAI_WORD_CAP ? '#C94040' : palette.text2 }}>{words} / {GENAI_WORD_CAP} words</span>
+            </div>
+            <div style={{ height: 4, background: palette.surface2, borderRadius: 999, overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${Math.min(100, (words / GENAI_WORD_CAP) * 100)}%`, background: words > GENAI_WORD_CAP ? '#C94040' : '#4285F4', borderRadius: 999, transition: 'width 0.3s ease' }} />
+            </div>
+            {words > GENAI_WORD_CAP && <p style={{ fontSize: 11, color: '#C94040', margin: '6px 0 0' }}>Over budget: reviewers give a GenAI card about a minute.</p>}
+          </div>
+        )}
+
         {/* AI context */}
         <div style={{ fontSize: 10, fontWeight: 700, color: palette.text3, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>AI Context</div>
         <p style={{ fontSize: 11, color: palette.text3, lineHeight: 1.55, marginBottom: 12 }}>
-          The AI reads these to write narratives in your voice. Fill both before generating.
+          {genai
+            ? `The AI reads these and ${promptCount ? `the ${promptCount} prompt${promptCount === 1 ? '' : 's'} on your clips` : 'any prompts you add to your clips'} to draft the write-up.`
+            : 'The AI reads these to write narratives in your voice. Fill both before generating.'}
         </p>
-        {[
+        {(genai ? [
+          { k: 'p', label: 'Goal and audience *', val: problem, set: setProblem, ph: 'What visual problem were you solving, and for whom?', rows: 3 },
+          { k: 'w', label: 'What changed between takes', val: whatIDid, set: setWhatIDid, ph: 'What you tried, what you kept, what you fixed by hand.', rows: 3 },
+          { k: 't', label: 'Your takeaway', val: takeaway, set: setTakeaway, ph: 'The one thing this project taught you.', rows: 2 },
+        ] : [
           { k: 'p', label: 'Core Problem *', val: problem, set: setProblem, ph: 'What was the problem? Who felt it and why did it matter?', rows: 3 },
           { k: 'w', label: 'Your Approach *', val: whatIDid, set: setWhatIDid, ph: 'How did you tackle it? Key decisions, methods, trade-offs.', rows: 3 },
-        ].map(f => (
+        ]).map(f => (
           <div key={f.k} style={{ marginBottom: 12 }}>
             <label style={{ fontSize: 10, fontWeight: 700, color: palette.text3, letterSpacing: '0.06em', textTransform: 'uppercase', display: 'block', marginBottom: 5 }}>{f.label}</label>
             <textarea value={f.val} onChange={e => f.set(e.target.value)} placeholder={f.ph} rows={f.rows}
@@ -556,12 +596,17 @@ export default function EditorPage() {
   const [activeIdx, setActiveIdx] = useState(0)
   const [problem, setProblem] = useState('')
   const [whatIDid, setWhatIDid] = useState('')
+  // GenAI card: its media, tools and settings live in metadata.genai; the takeaway note in outcome_notes
+  const [metadata, setMetadata] = useState<CaseStudyMetadata>({})
+  const [genai, setGenai] = useState<GenAIData>(emptyGenAI)
+  const [takeaway, setTakeaway] = useState('')
+  const isGenAI = discipline === 'genai'
   const [creditsLeft, setCreditsLeft] = useState<number | null>(null)
   const [generatingSectionId, setGeneratingSectionId] = useState<string | null>(null)
 
   const saveTimer = useRef<ReturnType<typeof setTimeout>>()
-  const stateRef = useRef({ sections, overviewData, coverUrl, coverFit, coverFitTouched, title, published, ndaEnabled, problem, whatIDid })
-  useEffect(() => { stateRef.current = { sections, overviewData, coverUrl, coverFit, coverFitTouched, title, published, ndaEnabled, problem, whatIDid } })
+  const stateRef = useRef({ sections, overviewData, coverUrl, coverFit, coverFitTouched, title, published, ndaEnabled, problem, whatIDid, metadata, genai, takeaway, isGenAI })
+  useEffect(() => { stateRef.current = { sections, overviewData, coverUrl, coverFit, coverFitTouched, title, published, ndaEnabled, problem, whatIDid, metadata, genai, takeaway, isGenAI } })
 
   const markDirty = useCallback(() => {
     setSaved(false)
@@ -573,7 +618,7 @@ export default function EditorPage() {
     const s = stateRef.current
     await fetch(`/api/case-studies/${id}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sections: s.sections, overview_data: s.overviewData, cover_image_url: s.coverUrl || null, ...(s.coverFitTouched ? { cover_fit: s.coverFit } : {}), title: s.title, published: s.published, nda_enabled: s.ndaEnabled, problem: s.problem, what_i_did: s.whatIDid }),
+      body: JSON.stringify({ sections: s.sections, overview_data: s.overviewData, cover_image_url: s.coverUrl || null, ...(s.coverFitTouched ? { cover_fit: s.coverFit } : {}), title: s.title, published: s.published, nda_enabled: s.ndaEnabled, problem: s.problem, what_i_did: s.whatIDid, ...(s.isGenAI ? { metadata: { ...s.metadata, genai: s.genai }, outcome_notes: s.takeaway } : {}) }),
     })
     setSaved(true)
   }, [id])
@@ -590,6 +635,9 @@ export default function EditorPage() {
       if (data.discipline) setDiscipline(data.discipline)
       setProblem(data.problem || '')
       setWhatIDid(data.what_i_did || '')
+      setMetadata(data.metadata || {})
+      setGenai(genaiOf(data) ?? emptyGenAI())
+      setTakeaway(data.outcome_notes || '')
       if (data.sections?.length) setSections(data.sections)
       if (data.overview_data) setOverviewData(data.overview_data)
     })
@@ -611,13 +659,17 @@ export default function EditorPage() {
     markDirty()
   }
 
+  // GenAI: the prompts on the clips are the main context, with the designer's notes on top of them.
+  const prompts = isGenAI ? promptContext(genai.media) : ''
+  const aiApproach = isGenAI ? [whatIDid.trim(), prompts && `Prompts used:\n${prompts}`].filter(Boolean).join('\n\n') : whatIDid
+
   const generateForSection = async (section: CaseSection) => {
-    if (!problem || !whatIDid) return
+    if (!problem || !aiApproach) return
     setGeneratingSectionId(section.id)
     try {
       const res = await fetch('/api/ai/generate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ caseStudyId: id, sectionType: section.type, sectionTitle: section.title, problem, whatIDid }),
+        body: JSON.stringify({ caseStudyId: id, sectionType: section.type, sectionTitle: section.title, problem, whatIDid: aiApproach, ...(isGenAI ? { outcome: takeaway } : {}) }),
       })
       if (!res.ok) return
       const reader = res.body?.getReader()
@@ -637,7 +689,7 @@ export default function EditorPage() {
     }
   }
 
-  const canGenerate = problem.trim().length > 10 && whatIDid.trim().length > 10
+  const canGenerate = problem.trim().length > 10 && aiApproach.trim().length > 10
   const activeSection = sections[activeIdx]
   const activeDef = activeSection ? SECTION_DEFS[activeSection.type] : SECTION_DEFS.overview
 
@@ -741,7 +793,10 @@ export default function EditorPage() {
 
             {/* Content */}
             {activeSection?.type === 'overview' ? (
-              <OverviewCanvas data={overviewData} onChange={d => { setOverviewData(d); markDirty() }} palette={palette} coverUrl={coverUrl} onCoverUrl={url => { setCoverUrl(url); markDirty() }} coverFit={coverFit} onCoverFit={fit => { setCoverFit(fit); setCoverFitTouched(true); markDirty() }} />
+              <>
+                <OverviewCanvas data={overviewData} onChange={d => { setOverviewData(d); markDirty() }} palette={palette} coverUrl={coverUrl} onCoverUrl={url => { setCoverUrl(url); markDirty() }} coverFit={coverFit} onCoverFit={fit => { setCoverFit(fit); setCoverFitTouched(true); markDirty() }} showMetrics={!isGenAI} />
+                {isGenAI && <GenAIPanel data={genai} onChange={d => { setGenai(d); markDirty() }} palette={palette} />}
+              </>
             ) : activeSection ? (
               <SectionCanvas section={activeSection} onUpdate={updateSection} palette={palette}
                 generating={generatingSectionId === activeSection.id}
@@ -762,6 +817,7 @@ export default function EditorPage() {
             <StoryCheckPanel sections={sections} activeIdx={activeIdx} onJump={goTo}
               problem={problem} setProblem={v => { setProblem(v); markDirty() }}
               whatIDid={whatIDid} setWhatIDid={v => { setWhatIDid(v); markDirty() }}
+              takeaway={takeaway} setTakeaway={v => { setTakeaway(v); markDirty() }} genai={isGenAI ? genai : null}
               creditsLeft={creditsLeft} palette={palette} />
           </div>
         )}
@@ -778,6 +834,7 @@ export default function EditorPage() {
               <StoryCheckPanel sections={sections} activeIdx={activeIdx} onJump={i => { goTo(i); setShowStoryCheck(false) }}
                 problem={problem} setProblem={v => { setProblem(v); markDirty() }}
                 whatIDid={whatIDid} setWhatIDid={v => { setWhatIDid(v); markDirty() }}
+                takeaway={takeaway} setTakeaway={v => { setTakeaway(v); markDirty() }} genai={isGenAI ? genai : null}
                 creditsLeft={creditsLeft} palette={palette} />
             </div>
           </div>

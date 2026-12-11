@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    const validSections: CaseSectionType[] = ['overview', 'challenge', 'research', 'process', 'solution', 'impact', 'whatsnext', 'custom']
+    const validSections: CaseSectionType[] = ['overview', 'challenge', 'research', 'process', 'solution', 'impact', 'whatsnext', 'custom', 'brief', 'approach', 'takeaway']
     if (!validSections.includes(sectionType)) {
       return NextResponse.json({ error: 'Invalid section type' }, { status: 400 })
     }
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     // Generate
     let generationStream: ReadableStream<Uint8Array>
     try {
-      generationStream = await generateSection(sectionType, resolvedTitle, problem, whatIDid)
+      generationStream = await generateSection(sectionType, resolvedTitle, problem, whatIDid, typeof outcome === 'string' ? outcome : '')
     } catch {
       // Refund the credit since generation never started
       if (creditBalance !== null) {

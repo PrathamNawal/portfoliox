@@ -379,6 +379,38 @@ const CUSTOM_SECTIONS: CaseSection[] = [
 ]
 
 // ─────────────────────────────────────────────────────────────────────────────
+// GENAI WORK — Monsoon tea loop (fictional brief; three sections, under 300 words together)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const GENAI_OVERVIEW: OverviewData = {
+  summary: 'Monsoon tea loop — a six-second Instagram launch film, generated in Google Flow and finished by hand.',
+  role: 'Visual designer',
+  timeline: '4 days',
+  team: 'Solo',
+  metrics: [
+    { value: '', label: '' },
+    { value: '', label: '' },
+    { value: '', label: '' },
+  ],
+}
+
+const GENAI_SECTIONS: CaseSection[] = [
+  { id: id(), type: 'overview', title: 'Overview', narrative: '', blocks: [], isSample: true },
+  {
+    id: id(), type: 'brief', title: 'Make six seconds feel like the first rain', isSample: true, blocks: [],
+    narrative: 'The brand needed a launch loop for Instagram that sold a feeling, not a product shot: the first monsoon rain seen from a kitchen window, kettle on. It had to read without sound, loop without a visible cut, and keep the pack legible in the last second.',
+  },
+  {
+    id: id(), type: 'approach', title: 'Direct the camera, then the weather', isSample: true, blocks: [],
+    narrative: 'Visual direction: a slow push-in through a rain-streaked window, warm tungsten inside against blue-grey dusk outside, steam rising from a steel kettle.\n\nMy first prompts described the scene and got pretty stills that drifted. What worked was prompting the camera move first and the weather second, then locking the push-in across every take. I generated 40 takes, kept three, and matched the first and last frames by hand so the loop has no seam. The pack shot was composited separately, because generated text on the label never held up.',
+  },
+  {
+    id: id(), type: 'takeaway', title: 'The camera move is the brief', isSample: true, blocks: [],
+    narrative: 'Prompting the motion before the subject gave me control over the one thing a loop lives or dies on: continuity. I now write the camera move first.',
+  },
+]
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Export
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -406,6 +438,11 @@ export const DISCIPLINE_SAMPLES: Record<CaseDiscipline, {
     sections: ZEPTO_SECTIONS,
     overviewData: ZEPTO_OVERVIEW,
     coverUrl: 'https://placehold.co/1400x788/8b5cf6/ffffff?font=raleway&text=Zepto+Campaign+Illustrations+%E2%80%94+24+assets%2C+4+formats%2C+3+weeks',
+  },
+  genai: {
+    sections: GENAI_SECTIONS,
+    overviewData: GENAI_OVERVIEW,
+    coverUrl: 'https://placehold.co/1400x788/1c2a3a/f0eee9?font=raleway&text=Monsoon+Tea+Loop+%E2%80%94+a+6-second+GenAI+launch+film',
   },
   custom: {
     sections: CUSTOM_SECTIONS,

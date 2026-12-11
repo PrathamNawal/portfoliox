@@ -50,6 +50,25 @@ export const SECTION_DEFS: Record<CaseSectionType, {
     color: '#1A8A4A',
     icon: '→',
   },
+  // GenAI card: three short sections, 300 words between them (lib/genai.ts)
+  brief: {
+    title: 'The Brief',
+    prompt: 'What visual problem were you solving? For whom, and what did the result need to make people feel or do? 40–60 words.',
+    color: '#E53416',
+    icon: '◎',
+  },
+  approach: {
+    title: 'Approach',
+    prompt: 'How did you get there? References, prompt strategy, what changed between iterations, what you fixed by hand. 80–120 words.',
+    color: '#4285F4',
+    icon: '⟳',
+  },
+  takeaway: {
+    title: 'Takeaway',
+    prompt: 'The one thing this project taught you. One or two sentences.',
+    color: '#1A8A4A',
+    icon: '✦',
+  },
   custom: {
     title: 'Custom Section',
     prompt: 'Tell this part of your story.',
@@ -68,6 +87,9 @@ export const SECTION_TITLE_EXAMPLES: Record<string, string> = {
   solution:   'e.g. "The system we finally landed on"',
   impact:     'e.g. "What changed — and what we\'d do differently"',
   whatsnext:  'e.g. "This opened the door to something bigger"',
+  brief:      'e.g. "Make a 6-second loop feel like monsoon"',
+  approach:   'e.g. "Forty takes, one camera move"',
+  takeaway:   'e.g. "Direct the camera, not the subject"',
   custom:     'e.g. "The constraint that shaped everything"',
 }
 
@@ -102,6 +124,12 @@ export const DISCIPLINE_TEMPLATES: Record<CaseDiscipline, {
     description: 'Brief, sketches, refinement, final application',
     emoji: '◇',
     sections: ['overview', 'challenge', 'process', 'solution', 'impact', 'whatsnext'],
+  },
+  genai: {
+    label: 'GenAI Work',
+    description: 'Flow links or clips, the prompts, a 300-word story',
+    emoji: '✦',
+    sections: ['overview', 'brief', 'approach', 'takeaway'],
   },
   custom: {
     label: 'Start from scratch',

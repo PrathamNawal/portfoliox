@@ -17,6 +17,8 @@ import { resolveMotion } from '@/lib/motion'
 import { skimOf, stageOf, type Band } from '@/lib/case-copy'
 import { structure } from '@/lib/case-structure'
 import { SECTION_DEFS } from '@/lib/case-study-templates'
+import { GenAICredits, GenAIMediaStage } from '@/components/published/GenAIShowcase'
+import { genaiOf } from '@/lib/genai'
 import type { Profile, CaseStudy, CaseSection, OverviewData } from '@/types'
 
 interface Props {
@@ -124,6 +126,18 @@ function ContentSection({ section, n, animate }: { section: CaseSection; n: numb
   const hasBlocks = section.blocks?.length > 0
 
   if (!hasNarrative && !hasBlocks) return null
+
+  // GenAI card: the takeaway is one or two sentences, set as the closing callout rather than a chapter
+  if (section.type === 'takeaway' && !hasBlocks) {
+    return (
+      <section className="px-ch px-rise" aria-labelledby={`cs-${section.id}`}>
+        <aside className="px-band px-band--finale">
+          <span id={`cs-${section.id}`}>{section.title || def.title}</span>
+          <p>{section.narrative.trim()}</p>
+        </aside>
+      </section>
+    )
+  }
   const { layout, band } = stageOf(section)
 
   const visuals = hasBlocks && (
@@ -174,6 +188,9 @@ export function CaseStudyPageClient({ profile, caseStudy: initialCs, ndaLocked: 
   // scroll motion follows the portfolio's Motion setting (Still is the default); reduced motion is handled per effect and in CSS
   const motionOn = resolveMotion((profile as { motion?: string }).motion) !== 'still'
   const overviewData = cs.overview_data
+  // GenAI work: the media leads, tools and authorship sit under the title, and the write-up is short enough to skip the skim cards
+  const genai = cs.discipline === 'genai' ? genaiOf(cs) : null
+  const mediaLeads = !!genai?.media.length
 
   return (
     <ThemeScope theme={profile.theme}>
@@ -202,7 +219,7 @@ export function CaseStudyPageClient({ profile, caseStudy: initialCs, ndaLocked: 
       ) : (
         <>
           {/* Hero: the whole cover, never cropped. A blurred copy of it fills whatever the image's shape leaves over. */}
-          {cs.cover_image_url ? (
+          {mediaLeads ? null : cs.cover_image_url ? (
             <div data-vt-hero style={{ position: 'relative', width: '100%', height: 'min(560px, 56vw)' }}>
               <CoverImage url={cs.cover_image_url} fit="fit" label={cs.title} />
             </div>
@@ -216,13 +233,16 @@ export function CaseStudyPageClient({ profile, caseStudy: initialCs, ndaLocked: 
             {/* Title */}
             <h1 className="px-cs__title">{cs.title}</h1>
 
+            {genai && <GenAICredits data={genai} />}
+            {genai && <GenAIMediaStage data={genai} />}
+
             {/* Overview: metrics + meta */}
             {overviewData && (overviewData.summary || overviewData.role || overviewData.metrics?.some(m => m.value)) && (
               <OverviewSection data={overviewData} summary={overviewSection?.narrative || overviewData.summary} animate={motionOn} />
             )}
 
             {/* Skim: problem / approach / outcome in a few seconds */}
-            {skim.length > 0 && (
+            {!genai && skim.length > 0 && (
               <div className="px-skim" role="group" aria-label="At a glance">
                 {skim.map(k => (
                   <a key={k.id} href={`#cs-${k.id}`} className="px-skim__card" onClick={e => { const el = document.getElementById(`cs-${k.id}`); if (el) { e.preventDefault(); el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) } }}>

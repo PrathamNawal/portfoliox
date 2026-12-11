@@ -48,7 +48,7 @@ function CompareSlider({ beforeUrl, afterUrl }: { beforeUrl: string; afterUrl: s
 }
 
 // ── Video embed ───────────────────────────────────────────────────────────────
-function VideoEmbed({ url }: { url: string }) {
+export function VideoEmbed({ url }: { url: string }) {
   // YouTube
   const ytMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/)
   if (ytMatch) {

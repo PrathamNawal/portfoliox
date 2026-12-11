@@ -11,10 +11,11 @@ Rules:
 - Write in a confident, editorial tone — not corporate, not humble-bragging
 - Keep it under 180 words per section
 - Reference the section title in your framing — if the title says "The dilemma that took 3 weeks", write about a dilemma
-- Reference actual project context from the inputs`
+- Reference actual project context from the inputs
+- Never name a tool, model, technique or step that is not in the inputs`
 
 // Each section type gets its own specific prompt so the AI knows what to focus on
-const SECTION_PROMPTS: Record<CaseSectionType, (title: string, problem: string, whatIDid: string) => string> = {
+const SECTION_PROMPTS: Record<CaseSectionType, (title: string, problem: string, whatIDid: string, outcome: string) => string> = {
   overview: (_title, problem, whatIDid) =>
     `Write a 2-sentence project overview.
 Context:
@@ -70,6 +71,33 @@ Context:
 
 Write 2–3 sentences on where this project goes from here — what it unlocked, what future problems it sets up, or what you're watching. Think strategically, not just operationally. No heading. First person.`,
 
+  // GenAI card: problem = the goal behind the brief, whatIDid = the designer's notes plus the prompts they used,
+  // outcome = the takeaway in their words. The three sections share a 300-word budget, so each has a hard size.
+  brief: (title, problem, whatIDid) =>
+    `Write the BRIEF for a GenAI visual project card. The section is titled "${title}".
+Context:
+- Goal and audience: ${problem}
+- Notes and prompts used: ${whatIDid}
+
+Write 40–60 words: the visual problem, who it was for, and what the result had to make people feel or do. Describe the problem, not the prompts. No heading. First person.`,
+
+  approach: (title, problem, whatIDid) =>
+    `Write the APPROACH for a GenAI visual project card. The section is titled "${title}".
+Context:
+- Goal and audience: ${problem}
+- Notes and prompts used: ${whatIDid}
+
+Write 80–120 words. Start with one sentence of visual direction read from the prompts (subject, style, camera, lighting, mood). Then the key decisions: what changed between prompts or takes and why, and anything fixed or composited by hand. Name only tools and steps that appear in the context. No heading. First person.`,
+
+  takeaway: (title, problem, whatIDid, outcome) =>
+    `Write the TAKEAWAY for a GenAI visual project card. The section is titled "${title}".
+Context:
+- The designer's takeaway, in their words: ${outcome || '(not given)'}
+- Goal and audience: ${problem}
+- Notes and prompts used: ${whatIDid}
+
+Write one or two sentences, at most 40 words, that sharpen the designer's own takeaway. If no takeaway is given, write the single lesson most directly shown by what changed between the prompts, and keep it modest. No heading. First person.`,
+
   custom: (title, problem, whatIDid) =>
     `Write a narrative section for a design case study. The section is titled "${title}".
 Context:
@@ -94,9 +122,10 @@ export async function generateSection(
   sectionTitle: string,
   problem: string,
   whatIDid: string,
+  outcome = '',
 ): Promise<ReadableStream<Uint8Array>> {
   const promptFn = SECTION_PROMPTS[sectionType] ?? SECTION_PROMPTS.custom
-  const userPrompt = promptFn(sectionTitle, problem, whatIDid)
+  const userPrompt = promptFn(sectionTitle, problem, whatIDid, outcome)
 
   const response = await fetch(OPENROUTER_URL, {
     method: 'POST',
