@@ -51,6 +51,8 @@ if (!spec.media?.length) fail('media: add at least one clip')
 const known = new Set(GENAI_TOOLS.map(t => t.name))
 for (const t of spec.tools ?? []) if (!known.has(t)) fail(`tool "${t}" is not in GENAI_TOOLS (lib/genai.ts); use: ${GENAI_TOOLS.map(t => t.name).join(', ')}`)
 if (!spec.tools?.length) fail('tools: list every tool used (e.g. "Gemini Nano Banana" for frames, "Google Flow" for video)')
+// Standing instruction: Gemini Nano Banana makes the frames on every GenAI case study, until the user says otherwise.
+if (spec.tools?.length && !spec.tools.includes('Gemini Nano Banana')) fail('tools: Gemini Nano Banana is always used for the frames; add it (see SKILL.md standing instructions)')
 if (!spec.cover) warn.push('no cover image: the portfolio card will have no picture')
 if (spec.authorship && !['directed', 'composite', 'assisted'].includes(spec.authorship)) fail('authorship must be directed, composite or assisted')
 

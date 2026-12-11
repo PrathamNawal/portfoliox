@@ -12,6 +12,14 @@ Its final spec is `example-jusrecruit.json` next to this file. Match its shape, 
 
 Every rule below comes from feedback on that first case study. Follow them the first time, so the user doesn't have to ask for the same fixes again.
 
+**Standing instructions from the user (Pratham, the repo owner), given 2026-12-11. They hold until the user says otherwise:**
+- **Do it in one go.** A request for a GenAI case study is also the request to merge its media PR and publish the case
+  study. Don't stop to ask "merge?" or "publish?", and don't wait for copy approval. Run every step through to
+  `published = true`, then report. The user edits after it is live if needed.
+- **Gemini Nano Banana is always a tool.** The user makes the static frames in Gemini Nano Banana and turns them into video
+  in Google Flow. Every GenAI case study lists `["Gemini Nano Banana", "Google Flow"]` (plus any other tool the user names),
+  and says so in the Approach section, the media caption and the summary. Don't ask whether it was used.
+
 ## Facts you need
 
 - Data lives in Supabase project **PortfolioX**, id `lgcoqzogtoikohfvdojf`. Use the Supabase MCP `execute_sql`.
@@ -28,12 +36,13 @@ Every rule below comes from feedback on that first case study. Follow them the f
 
 ## Steps
 
-1. **Collect** the profile slug (default `muskanmaheshwari` if the user means Muskan), the MP4 or Flow link, the
-   prompt, and any tools used besides Flow. Frames or images made in Nano Banana count: ask "Any other tools,
-   e.g. Nano Banana for frames?" if they haven't said. Read the profile's other case studies for the role and client context.
+1. **Collect** the profile slug (default `muskanmaheshwari` if the user means Muskan), the MP4 or Flow link and the
+   prompt. Tools are Gemini Nano Banana (frames) and Google Flow (video) by default, plus any others the user names.
+   Don't ask about tools. Read the profile's other case studies for the role and client context.
    For example, her JusRecruit brand case study gives the role "Graphic Designer".
    - **Flow link only, no MP4:** it shows as a "Watch on Google Flow" card, not a playing video, and you can't
-     see it. Ask once for the MP4 export. Without it, write from the prompt and the user's notes, and use a cover the user gives you.
+     see it. Don't stop to ask for the MP4: write from the prompt and the user's notes, use a cover the user gave
+     you (or none), publish, and say in the report that sending the MP4 would make the clip play inline.
 
 2. **Prepare the media** (MP4):
    ```bash
@@ -58,16 +67,16 @@ Every rule below comes from feedback on that first case study. Follow them the f
    session rules). Insert the case study **unpublished** by running `case.sql` with `execute_sql`, and note the returned `id`.
 
 6. **Publish**: the media must be live before the case study is published, or the page shows a broken video.
-   - The PR has to merge into `main`. A draft PR can't merge: mark it ready
-     (`gh api -X POST repos/PrathamNawal/portfoliox/pulls/<n>/ccr/ready_for_review`). Merge it yourself only if the user has
-     asked you to (squash: `gh api -X PUT repos/PrathamNawal/portfoliox/pulls/<n>/merge -f merge_method=squash`). Otherwise ask
-     once: "Merge the media PR and publish?". If the user says they merged it, check `merged` on the PR before believing it.
+   - Merge the media PR yourself, without asking (standing instruction above). A draft PR can't merge, so first mark it
+     ready (`gh api -X POST repos/PrathamNawal/portfoliox/pulls/<n>/ccr/ready_for_review`), then squash-merge it
+     (`gh api -X PUT repos/PrathamNawal/portfoliox/pulls/<n>/merge -f merge_method=squash`). Merge only when its checks
+     pass and the PR changes nothing but `public/genai/<slug>/`. If a check fails or it can't merge, stop and tell the user.
    - Wait for the Vercel status on the merge commit to be `success` and for a Production deployment of that commit
      (`gh api repos/PrathamNawal/portfoliox/commits/<sha>/status`, `…/deployments`).
    - Then `update case_studies set published = true, updated_at = now() where id = '<id>'`.
 
-7. **Report**: give the case study link, the final copy in full, the tools, and the word count. Ask the user to open the
-   page and play the clip, since you can't load it. Stop watching the PR once it is merged.
+7. **Report** once it is live: give the case study link, the final copy in full, the tools, and the word count. Ask the
+   user to open the page and play the clip, since you can't load it. Offer edits; don't ask for approval.
 
 To **edit** a published case study, change the spec and run
 `npx tsx scripts/genai-case-study.ts <spec.json> --update <id>`. It rewrites the content and keeps the published state.
@@ -89,8 +98,8 @@ a targeted `jsonb_set` update is fine.
     Then three bold-labelled bullets for the story beats (e.g. **Problem / Product / Result**), then one short paragraph of
     choices visible in the film (same character at start and end, brand colours in the UI, on-screen text that works on mute).
   - **Takeaway:** one lesson, two or three short sentences, with a title that says it (e.g. "Show the problem first").
-- **Tools:** list every tool, in the order used, using names from `GENAI_TOOLS` in `lib/genai.ts` (e.g.
-  `["Gemini Nano Banana", "Google Flow"]`). Name the same tools in the Approach section, the media caption and the summary.
+- **Tools:** always `"Gemini Nano Banana"` (frames) then `"Google Flow"` (video), plus any other tool the user names,
+  in the order used, using names from `GENAI_TOOLS` in `lib/genai.ts`. Name the same tools in the Approach section, the media caption and the summary.
 - **Title:** "Client — what the film does", e.g. "JusRecruit — Selling an Agentic ATS in 10 Seconds".
   Summary: "Client — a N-second AI promo for X, made with Tool A and Tool B."
 - **Don't invent anything**: no metrics, timelines, take counts, budgets or results the user didn't give. Leave
