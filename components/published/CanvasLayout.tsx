@@ -4,17 +4,14 @@ import { AnalyticsTracker } from './AnalyticsTracker'
 import { ScrollReveal } from './ScrollReveal'
 import { Marquee } from './Marquee'
 import { ThemeScope } from './ThemeScope'
-import { CoverImage } from './CoverImage'
 import { HeroMotion } from './HeroMotion'
 import { ExperienceClimb } from './ExperienceClimb'
-import { CaseCardLink } from './CaseCardLink'
 import { ViewTransitionGate } from './ViewTransitionGate'
-import { PrototypeLoop } from './PrototypeLoop'
 import { RecommendationStage } from './RecommendationStage'
 import { linkedinUrl } from '@/lib/utils'
-import { cardLoop } from '@/lib/case-screens'
-import { genaiOf } from '@/lib/genai'
-import { ToolChip } from './ToolChip'
+import { toCardData } from '@/lib/case-card'
+import { workTabs, resolveWorkFilter } from '@/lib/work-groups'
+import { CanvasCaseGrid } from './CanvasCaseGrid'
 import { parseMonthYear, sortExperience, durationMonths, formatDuration, formatRange, highlightMetrics, splitBullets } from '@/lib/experience'
 import type { MotionLevel } from '@/lib/motion'
 
@@ -38,29 +35,12 @@ const TOOL_COLORS: Record<string, string> = {
   'Adobe After Effects': '#9999FF', 'Adobe Premiere': '#EA77FF',
   Blender: '#E87D0D', 'Cinema 4D': '#0168B3',
 }
-const GRAD = [
-  'linear-gradient(135deg,#2A1B4A 0%,#5B3FA6 60%,#7B5EE0 100%)',
-  'linear-gradient(135deg,#0D2218 0%,#1A5C38 100%)',
-  'linear-gradient(135deg,#1A1028 0%,#2D1B4A 50%,#3A1B5A 100%)',
-  'linear-gradient(135deg,#2A1018 0%,#5A1A2A 100%)',
-]
-
 const HERO_DISCIPLINE: Record<string, string> = {
   ux: 'Product and Graphic Designer',
   graphic: 'Visual Designer',
   brand: 'Brand Designer',
   motion: 'Motion Designer',
   illustration: 'Illustrator',
-}
-
-const CASE_DISCIPLINE_LABELS: Record<string, string> = {
-  ux: 'UX / Product',
-  brand: 'Brand & Identity',
-  motion: 'Motion',
-  illustration: 'Illustration',
-  graphic: 'Graphic / Visual',
-  genai: 'GenAI',
-  custom: 'Custom',
 }
 
 interface Props {
@@ -79,9 +59,12 @@ interface Props {
   expStory?: boolean
   /** Show "~N years" next to the Experience kicker. Off by default. */
   expYears?: boolean
+  /** The ?work= filter the page was opened with (lib/work-groups.ts); unknown values show All. */
+  workFilter?: string
 }
 
-export function CanvasLayout({ profile, caseStudies, testimonials, experience, tools, trackViews = true, motion = 'still', scene = false, expStory = false, expYears = false }: Props) {
+export function CanvasLayout({ profile, caseStudies, testimonials, experience, tools, trackViews = true, motion = 'still', scene = false, expStory = false, expYears = false, workFilter }: Props) {
+  const tabs = workTabs(caseStudies)
   const wallCovers = caseStudies
     .filter(cs => cs.cover_image_url && !cs.nda_enabled)
     .map(cs => ({ id: cs.id!, title: cs.title || '', url: cs.cover_image_url!, fit: cs.cover_fit }))
@@ -152,9 +135,7 @@ export function CanvasLayout({ profile, caseStudies, testimonials, experience, t
                 <h2 id="pxp-cases" className="pxp-h2 pxp-h2--lg">Case Studies</h2>
                 <span className="pxp-count">{caseStudies.length} project{caseStudies.length !== 1 ? 's' : ''}</span>
               </div>
-              <div className="pxp-grid">
-                {caseGridOrder(caseStudies).map(({ cs, index, wide, flip }) => <CanvasCaseCard key={cs.id} cs={cs as CaseStudy} index={index} slug={profile.slug!} loops={motion !== 'still'} wide={wide} flip={flip} />)}
-              </div>
+              <CanvasCaseGrid cards={caseStudies.map((cs, i) => toCardData(cs, i, motion !== 'still'))} tabs={tabs} initial={resolveWorkFilter(workFilter, tabs)} slug={profile.slug!} />
             </section>
           </ScrollReveal>
         )}
@@ -264,74 +245,6 @@ function LinkCard({ href, icon, label }: { href: string; icon: string; label: st
       <span className="pxp-linkcard__icon" aria-hidden="true">{icon}</span>
       <span className="pxp-linkcard__label">{label}</span>
     </a>
-  )
-}
-
-// ── Case study card ───────────────────────────────────────────────────────────
-// 2-up grid. The first open case is featured full width, and an odd leftover
-// spans full width too, so no row ends half empty. NDA cases stay regular size.
-function caseGridOrder(list: Partial<CaseStudy>[]) {
-  const items = list.map((cs, index) => ({ cs, index, wide: false, flip: false }))
-  if (items.length === 1) { items[0].wide = true; return items }
-  if (items.length === 2) return items
-  const open = (c: { cs: Partial<CaseStudy> }) => !c.cs.nda_enabled
-  const hero = items.find(open)
-  if (!hero) return items
-  hero.wide = true
-  const rest = items.filter(c => c !== hero)
-  if (rest.length % 2 === 1) {
-    const tail = [...rest].reverse().find(open)
-    if (tail) { tail.wide = true; tail.flip = true }
-  }
-  return [hero, ...rest]
-}
-
-function CanvasCaseCard({ cs, index, slug, loops, wide = false, flip = false }: { cs: CaseStudy; index: number; slug: string; loops: boolean; wide?: boolean; flip?: boolean }) {
-  const loop = loops ? cardLoop(cs) : null
-  const grad = GRAD[index % GRAD.length]
-  const disciplineLabel = cs.discipline ? CASE_DISCIPLINE_LABELS[cs.discipline] : null
-  const summary = (cs.overview_data as { summary?: string } | null)?.summary
-  const tools = cs.discipline === 'genai' && !cs.nda_enabled ? genaiOf(cs)?.tools ?? [] : []
-
-  return (
-    <CaseCardLink href={`/${slug}/case/${cs.id}`} className={`pxp-card${wide ? ' pxp-card--wide' : ''}${flip ? ' pxp-card--flip' : ''}`} index={index % 4} caseId={cs.id} morph={!cs.nda_enabled}>
-      <div className="pxp-card__media" data-vt-cover={cs.id}>
-        {cs.cover_image_url ? (
-          <CoverImage url={cs.cover_image_url} fit={cs.cover_fit} label={`${cs.title} cover`} />
-        ) : (
-          <div className="pxp-card__ph" style={{ background: grad }}>
-            <span className="pxp-card__num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-            {disciplineLabel && <span className="pxp-card__kind">{disciplineLabel}</span>}
-            <p className="pxp-card__ph-title">{cs.title}</p>
-          </div>
-        )}
-        {loop && <PrototypeLoop loop={loop} label={cs.title} />}
-        {cs.nda_enabled && (
-          <div className="pxp-card__nda">
-            <div className="pxp-card__nda-icon">
-              <svg viewBox="0 0 20 20" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" width="18" height="18" aria-hidden="true"><rect x="4" y="9.5" width="12" height="8.5" rx="2"/><path d="M7.5 9.5V7a2.5 2.5 0 0 1 5 0v2.5"/></svg>
-            </div>
-            <span className="pxp-card__nda-label">NDA PROTECTED</span>
-          </div>
-        )}
-      </div>
-
-      <div className="pxp-card__body">
-        {disciplineLabel && cs.cover_image_url && !cs.nda_enabled && <span className="pxp-tag">{disciplineLabel}</span>}
-        <h3 className={`pxp-card__title${summary && !cs.nda_enabled ? '' : ' pxp-card__title--flush'}`}>{cs.title}</h3>
-        {summary && !cs.nda_enabled && <p className="pxp-card__summary">{summary}</p>}
-        {tools.length > 0 && (
-          <ul className="pxp-card__tools" aria-label="Tools used">
-            {tools.slice(0, 4).map(t => <li key={t}><ToolChip name={t} size="sm" /></li>)}
-            {tools.length > 4 && <li className="pxp-card__tools-more">+{tools.length - 4}</li>}
-          </ul>
-        )}
-        {cs.nda_enabled && <p className="pxp-card__note">Password required to view</p>}
-        {!cs.nda_enabled && (
-          <div className="pxp-card__cta"><span>View project</span><span aria-hidden="true">→</span></div>
-        )}
-      </div>
-    </CaseCardLink>
   )
 }
 

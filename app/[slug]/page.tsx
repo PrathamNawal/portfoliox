@@ -31,6 +31,8 @@ function createPublicClient() {
 
 interface Props {
   params: Promise<{ slug: string }>
+  /** ?work=genai (or product, brand) opens the profile on that discipline tab: a link tailored to its audience. */
+  searchParams?: Promise<{ work?: string | string[] }>
 }
 
 // PGRST116 = PostgREST "no rows found" — a true 404.
@@ -64,8 +66,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function PublishedPortfolio({ params }: Props) {
+export default async function PublishedPortfolio({ params, searchParams }: Props) {
   const { slug } = await params
+  const work = (await searchParams)?.work
+  const workFilter = Array.isArray(work) ? work[0] : work
   const supabase = createPublicClient()
 
   const { data: profile, error: profileError } = await supabase
@@ -137,6 +141,7 @@ export default async function PublishedPortfolio({ params }: Props) {
     testimonials: testimonials || [],
     experience: sortExperience(experience),
     tools: tools || [],
+    workFilter,
   }
 
   if (profile.layout === 'spotlight') return <SpotlightLayout {...props} />

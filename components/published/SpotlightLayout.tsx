@@ -6,6 +6,8 @@ import { CoverImage } from './CoverImage'
 import { linkedinUrl } from '@/lib/utils'
 import type { MotionLevel } from '@/lib/motion'
 import type { Profile, CaseStudy, Testimonial, WorkExperience, ToolStackItem } from '@/types'
+import { FilteredList } from './WorkTabs'
+import { workTabs, resolveWorkFilter, groupOf } from '@/lib/work-groups'
 
 const GRAD = [
   'linear-gradient(135deg,#2A1B4A 0%,#5B3FA6 60%,#7B5EE0 100%)',
@@ -25,9 +27,12 @@ interface Props {
   /** false for in-editor previews and the dev gallery, so they never record analytics. */
   trackViews?: boolean
   motion?: MotionLevel
+  /** The ?work= filter the page was opened with (lib/work-groups.ts); unknown values show All. */
+  workFilter?: string
 }
 
-export function SpotlightLayout({ profile, caseStudies, testimonials, tools, trackViews = true, motion = 'still' }: Props) {
+export function SpotlightLayout({ profile, caseStudies, testimonials, tools, trackViews = true, motion = 'still', workFilter }: Props) {
+  const tabs = workTabs(caseStudies)
   const social = (profile.social_links || {}) as Record<string, string>
 
   return (
@@ -60,9 +65,9 @@ export function SpotlightLayout({ profile, caseStudies, testimonials, tools, tra
         {caseStudies.length > 0 && (
           <>
             <div className="pxp-spot-rule"><span>Selected work</span></div>
-            <div className="pxp-spot-list">
+            <FilteredList className="pxp-spot-list" tabs={tabs} initial={resolveWorkFilter(workFilter, tabs)} groups={caseStudies.map(cs => groupOf(cs.discipline))}>
               {caseStudies.map((cs, i) => <SpotlightCaseCard key={cs.id} cs={cs as CaseStudy} index={i} slug={profile.slug!} />)}
-            </div>
+            </FilteredList>
           </>
         )}
 

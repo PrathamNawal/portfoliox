@@ -331,6 +331,24 @@
 .pxp-h2--cta { width: auto; text-align: center; font-size: 40px; letter-spacing: -0.04em; margin-bottom: 32px; display: block; }
 .pxp-heading-row { display: flex; align-items: baseline; gap: 12px; margin-bottom: 24px; }
 .pxp-count { font-size: 13px; color: var(--px-text-3); }
+/* Discipline tabs over the case studies (components/published/WorkTabs.tsx): ghost buttons, the active one solid.
+   Theme tokens only, so every theme styles them like its own buttons. */
+.pxp-worktabs { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 24px; }
+.pxp-worktab {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: var(--t-ghost-weight); letter-spacing: var(--t-btn-ls);
+  background: var(--t-ghost-bg); color: var(--t-ghost-fg);
+  border: var(--t-ghost-bw) var(--t-ghost-style) var(--t-ghost-bd); border-radius: var(--t-btn-r); box-shadow: var(--t-ghost-shadow);
+  transition: transform var(--px-dur-fast) var(--px-ease-hover), box-shadow var(--px-dur-fast) var(--px-ease-hover);
+}
+.pxp-worktab[aria-pressed="true"] {
+  font-weight: var(--t-btn-weight); background: var(--t-btn-bg); color: var(--t-btn-fg);
+  border: var(--t-btn-bw) solid var(--t-btn-bd); box-shadow: var(--t-btn-shadow); text-shadow: var(--t-btn-ts);
+}
+.pxp-worktab:focus-visible { outline: 2px solid var(--px-accent); outline-offset: 2px; }
+.pxp-worktab__n { font-size: 11px; font-variant-numeric: tabular-nums; opacity: .7; }
+.pxp-worktabs__item[hidden] { display: none; }
+.pxp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .pxp-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--px-text-3); margin: 0 0 4px; }
 .pxp-kicker--center { text-align: center; letter-spacing: 0.18em; margin-bottom: 36px; }
 

@@ -10,14 +10,15 @@ import { FIXTURE_PROFILE, FIXTURE_CASE_STUDIES, FIXTURE_TESTIMONIALS, FIXTURE_EX
 // Dev-only gallery: every theme x layout on fixture data, no auth, no database, no analytics.
 // /dev/themes?theme=glass&layout=spotlight&motion=expressive
 // /dev/themes?theme=neon&exp=story&years=1   (Work Experience as a story; exp=classic, the default, is the list)
+// /dev/themes?work=genai                     (opens on a discipline tab, as a shared ?work= link does)
 // (motion defaults to expressive here; live pages default to still)
 export const dynamic = 'force-dynamic'
 
-interface Props { searchParams: Promise<{ theme?: string; layout?: string; motion?: string; scene?: string; exp?: string; years?: string }> }
+interface Props { searchParams: Promise<{ theme?: string; layout?: string; motion?: string; scene?: string; exp?: string; years?: string; work?: string }> }
 
 export default async function ThemeGallery({ searchParams }: Props) {
   if (process.env.NODE_ENV === 'production') notFound()
-  const { theme, layout, motion: motionParam, scene: sceneParam, exp: expParam, years: yearsParam } = await searchParams
+  const { theme, layout, motion: motionParam, scene: sceneParam, exp: expParam, years: yearsParam, work } = await searchParams
   const scene = sceneParam !== '0'
   const expStory = expParam === 'story'
   const expYears = yearsParam === '1'
@@ -36,6 +37,7 @@ export default async function ThemeGallery({ searchParams }: Props) {
     scene,
     expStory,
     expYears,
+    workFilter: work,
   }
   return (
     <>

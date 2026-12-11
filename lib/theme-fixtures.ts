@@ -49,6 +49,8 @@ export const FIXTURE_CASE_STUDIES: Partial<CaseStudy>[] = [
   cs(3, 'Street Food Safari', svgCover('#f97316', '#be123c', 'Tall · fit', 500, 900), { cover_fit: 'fit' }),
   cs(4, 'HunchVue: AI-Assisted Interviewing', null, { discipline: 'ux', blocks: [imageBlock(4, screen('#6366f1', '#312e81', 'Editor')), imageBlock(5, screen('#ec4899', '#9d174d', 'Review'))] }),
   cs(5, 'FarmVilla: A Three-Sided Marketplace', svgCover('#16a34a', '#0e7490', 'Stays'), { nda_enabled: true }),
+  // GenAI Work: Flow links, tool credits; puts a third group in the discipline tabs
+  cs(6, 'Monsoon Tea Loop', svgCover('#1f3b73', '#d97757', 'Flow'), { discipline: 'genai', overview_data: { summary: 'A six-second Instagram launch film, generated in Google Flow and finished by hand.', role: '', timeline: '', team: '', metrics: [] }, metadata: { genai: { media: [{ id: 'g1', url: 'https://flow.google.com/shared/video/821d5545-4b4d-4910-b2ef-90bb81529cc0', prompt: 'A slow push-in through a rain-streaked kitchen window at dusk', caption: 'Take 3 of 40' }], tools: ['Google Flow', 'Gemini Nano Banana', 'ChatGPT', 'Claude', 'After Effects'], authorship: 'composite', promptVisibility: 'excerpt' } } }),
 ]
 
 const t = (n: number, name: string, role: string, quote: string): Testimonial => ({ ...base, id: `t-${n}`, name, title_and_company: role, linkedin_url: null, quote, photo_url: null, display_order: n })
