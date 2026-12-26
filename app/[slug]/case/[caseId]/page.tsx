@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import { CaseStudyPageClient } from './CaseStudyPageClient'
 import { scrubSampleContent } from '@/lib/sample-content'
 import { publishMetadata } from '@/lib/genai'
+import { publicCaseStudy } from '@/lib/public-case'
 
 // Never cache case study pages — data changes in real time (edits, publish toggles, NDA state)
 export const revalidate = 0
@@ -66,16 +67,17 @@ export default async function CaseStudyPage({ params }: Props) {
     // NOT unlocked: pass cs without content — NDAGate will show password prompt
   }
 
-  // Strip content from locked case studies — nothing in HTML source
-  const safeCs = (cs.nda_enabled && !ndaUnlocked)
-    ? { ...cs, blocks: [], ai_generated: {}, metadata: {}, cover_image_url: null, problem: null, what_i_did: null, outcome_notes: null }
-    : publishMetadata(cs)
+  // A locked case study keeps only what the password gate needs: the rest would be readable in the page source
+  const locked = cs.nda_enabled && !ndaUnlocked
+  const safeCs = publicCaseStudy(locked ? cs : publishMetadata(cs), locked)
+  // The owner's email and role are not part of the public page
+  const { email: _email, role: _role, ...publicProfile } = profile
 
   return (
     <CaseStudyPageClient
-      profile={profile}
+      profile={publicProfile as typeof profile}
       caseStudy={scrubSampleContent(safeCs)}
-      ndaLocked={cs.nda_enabled && !ndaUnlocked}
+      ndaLocked={locked}
       slug={slug}
     />
   )
