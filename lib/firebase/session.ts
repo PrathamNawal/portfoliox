@@ -1,18 +1,10 @@
 import { cookies } from 'next/headers'
+import { readSessionToken, type SessionUser } from '@/lib/session-token'
 
-export interface FirebaseUser {
-  uid: string
-  email: string
-  name: string
-}
+export type FirebaseUser = SessionUser
 
 export async function getSessionUser(): Promise<FirebaseUser | null> {
   const cookieStore = await cookies()
   const raw = cookieStore.get('px_session')?.value
-  if (!raw) return null
-  try {
-    return JSON.parse(Buffer.from(raw, 'base64').toString('utf8')) as FirebaseUser
-  } catch {
-    return null
-  }
+  return raw ? readSessionToken(raw) : null
 }

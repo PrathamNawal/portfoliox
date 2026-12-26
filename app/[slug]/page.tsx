@@ -9,6 +9,7 @@ import { resolveMotion } from '@/lib/motion'
 import type { Metadata } from 'next'
 import { sortExperience } from '@/lib/experience'
 import { publishMetadata } from '@/lib/genai'
+import { publicCaseStudy } from '@/lib/public-case'
 
 // Never cache portfolio pages — data changes in real time (RLS, publish toggles, layout switches)
 export const revalidate = 0
@@ -137,7 +138,8 @@ export default async function PublishedPortfolio({ params, searchParams }: Props
     expStory,
     expYears,
     profile: { ...profile, theme: resolveTheme((themeRes.data as { theme?: string } | null)?.theme) },
-    caseStudies: (caseStudies || []).map(cs => ({ ...scrubSampleContent(publishMetadata(cs) as never as Parameters<typeof scrubSampleContent>[0]), id: cs.id, cover_fit: resolveCoverFit(fitById.get(cs.id)) })),
+    // Locked cases are cut down here, whatever the database's read rules return
+    caseStudies: (caseStudies || []).map(row => publicCaseStudy(row, !!row.nda_enabled)).map(cs => ({ ...scrubSampleContent(publishMetadata(cs) as never as Parameters<typeof scrubSampleContent>[0]), id: cs.id, cover_fit: resolveCoverFit(fitById.get(cs.id)) })),
     testimonials: testimonials || [],
     experience: sortExperience(experience),
     tools: tools || [],

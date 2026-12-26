@@ -9,7 +9,8 @@
     "lint": "next lint",
     "audit:themes": "node scripts/audit-theme-contrast.mjs",
     "typecheck": "tsc --noEmit",
-    "test:experience": "tsx scripts/test-experience-sort.ts"
+    "test:experience": "tsx scripts/test-experience-sort.ts",
+    "test:security": "tsx scripts/test-security.ts"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",
